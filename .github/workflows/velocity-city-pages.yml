@@ -1,0 +1,46 @@
+name: Publish Velocity City
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'velocity_city_source.zip'
+      - '.github/workflows/velocity-city-pages.yml'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: velocity-city-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Extract game
+        run: unzip -q velocity_city_source.zip -d game
+      - name: Build game
+        working-directory: game/velocity_city
+        run: |
+          npm install
+          npx vite build --base=/expo/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: game/velocity_city/dist
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
